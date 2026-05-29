@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Todo</title>
+<style>
+  :root {
+    --bg: #f5f5f5;
+    --card: #ffffff;
+    --text: #333333;
+    --text-secondary: #999999;
+    --border: #e8e8e8;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --radius: 12px;
+    --transition: 0.2s ease;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 60px 20px;
+    color: var(--text);
+  }
+
+  .app {
+    width: 100%;
+    max-width: 500px;
+    background: var(--card);
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    overflow: hidden;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    padding: 32px 28px;
+    color: white;
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 4px;
+  }
+  .header .date {
+    font-size: 14px;
+    opacity: 0.75;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .input-row input {
+    flex: 1;
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 15px;
+    outline: none;
+    transition: border-color var(--transition);
+    background: var(--bg);
+  }
+  .input-row input:focus {
+    border-color: var(--accent);
+    background: white;
+  }
+  .input-row button {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    padding: 12px 20px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--transition);
+    white-space: nowrap;
+  }
+  .input-row button:hover { background: var(--accent-hover); }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all var(--transition);
+    font-weight: 500;
+  }
+  .filter-btn.active {
+    background: var(--accent);
+    color: white;
+  }
+  .filter-btn:hover:not(.active) {
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .task-list {
+    list-style: none;
+    max-height: 420px;
+    overflow-y: auto;
+  }
+  .task-list:empty::after {
+    content: "还没有任务，添加一个吧";
+    display: block;
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--text-secondary);
+    font-size: 14px;
+  }
+
+  .task-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    transition: background var(--transition);
+    animation: slideIn 0.25s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .task-item:hover { background: var(--bg); }
+  .task-item.dragging {
+    opacity: 0.5;
+    background: var(--bg);
+  }
+
+  .task-item input[type="checkbox"] {
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border: 2px solid #d1d5db;
+    border-radius: 50%;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all var(--transition);
+    position: relative;
+  }
+  .task-item input[type="checkbox"]:checked {
+    background: var(--success);
+    border-color: var(--success);
+  }
+  .task-item input[type="checkbox"]:checked::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 2px;
+    width: 6px;
+    height: 10px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  .task-text {
+    flex: 1;
+    font-size: 15px;
+    word-break: break-word;
+    cursor: pointer;
+  }
+  .task-text.completed {
+    text-decoration: line-through;
+    color: var(--text-secondary);
+  }
+
+  .task-item .edit-input {
+    flex: 1;
+    border: 2px solid var(--accent);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 15px;
+    outline: none;
+    background: white;
+  }
+
+  .task-item .delete-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 18px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition);
+    flex-shrink: 0;
+    visibility: hidden;
+  }
+  .task-item:hover .delete-btn { visibility: visible; }
+  .task-item .delete-btn:hover {
+    background: #fee2e2;
+    color: var(--danger);
+  }
+
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    border-top: 1px solid var(--border);
+  }
+  .footer button {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 13px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: all var(--transition);
+  }
+  .footer button:hover {
+    color: var(--danger);
+    background: #fee2e2;
+  }
+
+  @media (max-width: 500px) {
+    body { padding: 20px 10px; }
+    .header { padding: 24px 20px; }
+    .input-row { padding: 16px; }
+    .task-item { padding: 12px 16px; }
+    .toolbar, .footer { padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <h1>📋 Todo</h1>
+    <div class="date" id="dateDisplay"></div>
+  </div>
+
+  <div class="input-row">
+    <input type="text" id="taskInput" placeholder="添加新任务..." maxlength="200">
+    <button id="addBtn">添加</button>
+  </div>
+
+  <div class="toolbar">
+    <button class="filter-btn active" data-filter="all">全部</button>
+    <button class="filter-btn" data-filter="active">未完成</button>
+    <button class="filter-btn" data-filter="completed">已完成</button>
+  </div>
+
+  <ul class="task-list" id="taskList"></ul>
+
+  <div class="footer">
+    <span id="counter">0 项任务</span>
+    <button id="clearCompleted">清除已完成</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  const taskInput = document.getElementById('taskInput');
+  const addBtn = document.getElementById('addBtn');
+  const taskList = document.getElementById('taskList');
+  const counter = document.getElementById('counter');
+  const clearCompletedBtn = document.getElementById('clearCompleted');
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  const dateDisplay = document.getElementById('dateDisplay');
+
+  let tasks = [];
+  let currentFilter = 'all';
+  let nextId = 1;
+
+  // ---- date ----
+  const now = new Date();
+  const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+  dateDisplay.textContent =
+    `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 星期${weekdays[now.getDay()]}`;
+
+  // ---- storage ----
+  function save() {
+    localStorage.setItem('todos', JSON.stringify(tasks));
+    localStorage.setItem('todos_nextId', nextId);
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem('todos');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        tasks = Array.isArray(parsed) ? parsed : [];
+      }
+      const nid = localStorage.getItem('todos_nextId');
+      if (nid) nextId = parseInt(nid, 10) || 1;
+    } catch(e) {
+      tasks = [];
+    }
+  }
+
+  // ---- render ----
+  function filteredTasks() {
+    if (currentFilter === 'active') return tasks.filter(t => !t.done);
+    if (currentFilter === 'completed') return tasks.filter(t => t.done);
+    return tasks;
+  }
+
+  function render() {
+    const visible = filteredTasks();
+    taskList.innerHTML = '';
+
+    visible.forEach(t => {
+      const li = document.createElement('li');
+      li.className = 'task-item';
+      li.draggable = true;
+      li.dataset.id = t.id;
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = t.done;
+      cb.addEventListener('change', () => toggleTask(t.id));
+
+      const span = document.createElement('span');
+      span.className = 'task-text' + (t.done ? ' completed' : '');
+      span.textContent = t.text;
+
+      // double-click to edit
+      span.addEventListener('dblclick', () => {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'edit-input';
+        input.value = t.text;
+        input.addEventListener('blur', () => finishEdit(t.id, input.value));
+        input.addEventListener('keydown', e => {
+          if (e.key === 'Enter') finishEdit(t.id, input.value);
+          if (e.key === 'Escape') render();
+        });
+        li.replaceChild(input, span);
+        input.focus();
+        input.select();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'delete-btn';
+      delBtn.textContent = '×';
+      delBtn.title = '删除';
+      delBtn.addEventListener('click', () => deleteTask(t.id));
+
+      li.appendChild(cb);
+      li.appendChild(span);
+      li.appendChild(delBtn);
+
+      // drag & drop
+      li.addEventListener('dragstart', handleDragStart);
+      li.addEventListener('dragover', handleDragOver);
+      li.addEventListener('drop', handleDrop);
+      li.addEventListener('dragend', handleDragEnd);
+
+      taskList.appendChild(li);
+    });
+
+    updateCounter();
+  }
+
+  function updateCounter() {
+    const active = tasks.filter(t => !t.done).length;
+    counter.textContent = active + ' 项未完成';
+    clearCompletedBtn.style.display = tasks.some(t => t.done) ? '' : 'none';
+  }
+
+  // ---- actions ----
+  function addTask() {
+    const text = taskInput.value.trim();
+    if (!text) return;
+    tasks.unshift({ id: nextId++, text, done: false });
+    taskInput.value = '';
+    taskInput.focus();
+    save();
+    render();
+  }
+
+  function toggleTask(id) {
+    const t = tasks.find(t => t.id === id);
+    if (t) { t.done = !t.done; }
+    save();
+    render();
+  }
+
+  function deleteTask(id) {
+    tasks = tasks.filter(t => t.id !== id);
+    save();
+    render();
+  }
+
+  function finishEdit(id, newText) {
+    const trimmed = newText.trim();
+    if (trimmed) {
+      const t = tasks.find(t => t.id === id);
+      if (t) t.text = trimmed;
+    } else {
+      tasks = tasks.filter(t => t.id !== id);
+    }
+    save();
+    render();
+  }
+
+  function clearCompleted() {
+    tasks = tasks.filter(t => !t.done);
+    save();
+    render();
+  }
+
+  function setFilter(filter) {
+    currentFilter = filter;
+    filterBtns.forEach(b => b.classList.toggle('active', b.dataset.filter === filter));
+    render();
+  }
+
+  // ---- drag & drop ----
+  let dragSrcId = null;
+
+  function handleDragStart(e) {
+    dragSrcId = parseInt(this.dataset.id, 10);
+    this.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  }
+
+  function handleDragOver(e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  }
+
+  function handleDrop(e) {
+    e.stopPropagation();
+    const targetId = parseInt(this.dataset.id, 10);
+    if (dragSrcId === targetId) return;
+
+    const srcIdx = tasks.findIndex(t => t.id === dragSrcId);
+    const destIdx = tasks.findIndex(t => t.id === targetId);
+    if (srcIdx === -1 || destIdx === -1) return;
+
+    const [removed] = tasks.splice(srcIdx, 1);
+    tasks.splice(destIdx, 0, removed);
+    save();
+    render();
+  }
+
+  function handleDragEnd() {
+    this.classList.remove('dragging');
+    dragSrcId = null;
+  }
+
+  // ---- events ----
+  addBtn.addEventListener('click', addTask);
+  taskInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') addTask();
+  });
+  clearCompletedBtn.addEventListener('click', clearCompleted);
+  filterBtns.forEach(b => b.addEventListener('click', () => setFilter(b.dataset.filter)));
+
+  // ---- init ----
+  load();
+  render();
+  taskInput.focus();
+})();
+</script>
+</body>
+</html>
